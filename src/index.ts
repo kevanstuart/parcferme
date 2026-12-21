@@ -1,3 +1,4 @@
+export { remainingMs } from "./clock.ts";
 export { isJsonObject, type Json, type JsonObject } from "./json.ts";
 export {
 	formatJsonStreamLine,
@@ -7,6 +8,15 @@ export {
 	parseJsonStreamLine,
 } from "./json-stream.ts";
 export { type FeedState, isKeyframe, mergePatch, mergeTopic } from "./merge.ts";
+export {
+	type Gap,
+	parseDuration,
+	parseGap,
+	parseLapTime,
+	parsePosition,
+	parseUtc,
+	teamColour,
+} from "./parse.ts";
 export {
 	bool,
 	checkPatch,

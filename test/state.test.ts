@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { applyUpdate, type TimingState } from "./state.ts";
+import { applyUpdate, type TimingState } from "../src/state.ts";
 
 // Synthetic data modelled on the feed's shapes. Not real F1 data.
 

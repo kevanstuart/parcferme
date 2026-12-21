@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Json } from "./json.ts";
-import { type FeedState, isKeyframe, mergePatch, mergeTopic } from "./merge.ts";
-import { list, obj, str } from "./shape.ts";
+import type { Json } from "../src/json.ts";
+import {
+	type FeedState,
+	isKeyframe,
+	mergePatch,
+	mergeTopic,
+} from "../src/merge.ts";
+import { list, obj, str } from "../src/shape.ts";
 
 // Synthetic data modelled on the feed's shapes. Not real F1 data.
 

@@ -6,9 +6,26 @@ export {
 	parseJsonStream,
 	parseJsonStreamLine,
 } from "./json-stream.ts";
+export { type FeedState, isKeyframe, mergePatch, mergeTopic } from "./merge.ts";
 export {
-	applyUpdate,
-	type FeedState,
-	isKeyframe,
-	mergePatch,
-} from "./merge.ts";
+	bool,
+	checkPatch,
+	type Infer,
+	list,
+	type Markers,
+	num,
+	obj,
+	type Patch,
+	record,
+	type Shape,
+	type ShapeIssue,
+	str,
+} from "./shape.ts";
+export { applyUpdate, type Drift, type TimingState } from "./state.ts";
+export {
+	isTopic,
+	type Topic,
+	type TopicPatch,
+	type TopicState,
+	topicShapes,
+} from "./topics.ts";

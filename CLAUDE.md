@@ -31,6 +31,7 @@ behaviour. The original project brief is in `docs/brief.md`.
 - TypeScript strict, ESM only, **no `any`**. Feed data starts as `unknown` and is narrowed.
 - Biome for formatting and linting (never ESLint or Prettier). Vitest for tests. pnpm.
 - Source imports use `.ts` extensions; `tsc` rewrites them to `.js` on build.
+- Tests live in `test/`, one `<module>.test.ts` per `src/<module>.ts`, importing from `../src/`.
 - Short doc comments that explain why, and the feed facts behind the code.
 
 ## Non-negotiable rules

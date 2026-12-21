@@ -3,7 +3,7 @@ import {
 	formatJsonStreamLine,
 	parseJsonStream,
 	parseJsonStreamLine,
-} from "./json-stream.ts";
+} from "../src/json-stream.ts";
 
 // Synthetic lines modelled on the archive format. Not real F1 data.
 

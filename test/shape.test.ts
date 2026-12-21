@@ -9,7 +9,7 @@ import {
 	type Patch,
 	record,
 	str,
-} from "./shape.ts";
+} from "../src/shape.ts";
 
 // Synthetic data modelled on the feed's shapes. Not real F1 data.
 

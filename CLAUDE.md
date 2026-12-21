@@ -66,7 +66,10 @@ behaviour. The original project brief is in `docs/brief.md`.
   `tsc`, no bundler.
 - **Shapes:** each topic is described with a tiny hand-written shape description (`str`, `num`,
   `bool`, `obj`, `record`, `list`), and the TypeScript types are inferred from it. Every field is
-  optional in the types, because any field can be missing. `Patch<T>` (partial at any depth,
+  optional in the types, because any field can be missing. List items can be `null` (a skipped
+  index, or an item with the wrong type in a real array, which keeps the other indexes). The
+  merge takes the topic's shape, so a list that first arrives index-keyed still becomes an
+  array. `applyUpdate` checks, then merges. `Patch<T>` (partial at any depth,
   arrays as index-keyed objects, `_deleted`, `_kf`) is derived from the state type.
 - **Drift:** updates are checked when they arrive. A known field with the wrong type is dropped and
   reported; an unknown field is kept and reported once. Nothing throws. Reports name paths and

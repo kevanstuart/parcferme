@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Json } from "./json.ts";
-import {
-	applyUpdate,
-	type FeedState,
-	isKeyframe,
-	mergePatch,
-} from "./merge.ts";
+import { type FeedState, isKeyframe, mergePatch, mergeTopic } from "./merge.ts";
+import { list, obj, str } from "./shape.ts";
 
 // Synthetic data modelled on the feed's shapes. Not real F1 data.
 
@@ -144,6 +140,20 @@ describe("mergePatch", () => {
 		expect((result as typeof base).Other).toBe(base.Other);
 	});
 
+	it("builds an array where the shape has a list, even with nothing to merge into", () => {
+		const shape = obj({ Sectors: list(obj({ Value: str })) });
+		expect(
+			mergePatch(undefined, { Sectors: { "1": { Value: "x" } } }, shape),
+		).toEqual({
+			Sectors: [null, { Value: "x" }],
+		});
+		expect(mergePatch(undefined, { Sectors: { "1": { Value: "x" } } })).toEqual(
+			{
+				Sectors: { "1": { Value: "x" } },
+			},
+		);
+	});
+
 	it("shares nothing with the patch", () => {
 		const patch = { Messages: [{ Text: "GREEN LIGHT" }], Info: { a: 1 } };
 		const result = mergePatch(undefined, patch) as typeof patch;
@@ -156,14 +166,14 @@ describe("mergePatch", () => {
 	});
 });
 
-describe("applyUpdate", () => {
+describe("mergeTopic", () => {
 	const state: FeedState = deepFreeze({
 		TimingData: { Lines: { "7": { Position: "1" }, "99": { Position: "2" } } },
 		LapCount: { CurrentLap: 3, TotalLaps: 50 },
 	});
 
 	it("merges an update into its topic and keeps other topics", () => {
-		const next = applyUpdate(state, "LapCount", { CurrentLap: 4 });
+		const next = mergeTopic(state, "LapCount", { CurrentLap: 4 });
 		expect(next).toEqual({
 			...state,
 			LapCount: { CurrentLap: 4, TotalLaps: 50 },
@@ -172,13 +182,13 @@ describe("applyUpdate", () => {
 	});
 
 	it("adds a new topic", () => {
-		expect(applyUpdate({}, "TrackStatus", { Status: "1" })).toEqual({
+		expect(mergeTopic({}, "TrackStatus", { Status: "1" })).toEqual({
 			TrackStatus: { Status: "1" },
 		});
 	});
 
 	it("replaces the topic on a keyframe, so a car missing from it is gone", () => {
-		const next = applyUpdate(state, "TimingData", {
+		const next = mergeTopic(state, "TimingData", {
 			_kf: true,
 			Lines: { "7": { Position: "" } },
 		});
@@ -186,7 +196,7 @@ describe("applyUpdate", () => {
 	});
 
 	it("ignores prototype topic names", () => {
-		expect(applyUpdate(state, "__proto__", { a: 1 })).toBe(state);
+		expect(mergeTopic(state, "__proto__", { a: 1 })).toBe(state);
 	});
 });
 

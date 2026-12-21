@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tgz
+.DS_Store
+
+# Never commit secrets.
+.env
+.env.*
+
+# Never commit real F1 data. Recordings and archive files stay local;
+# tests use small synthetic data written inline in the test files.
+recordings/
+.cache/
+*.jsonStream

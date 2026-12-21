@@ -1,0 +1,47 @@
+{
+	"name": "parcferme",
+	"version": "0.0.0",
+	"description": "Typed TypeScript client for the unofficial F1 live timing feed: live, recording, replay and archive. Unofficial, not affiliated with Formula 1.",
+	"keywords": [
+		"live-timing",
+		"motorsport",
+		"signalr",
+		"timing",
+		"typescript"
+	],
+	"license": "MIT",
+	"author": "Kevan Stuart",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/kevanstuart/parcferme.git"
+	},
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"engines": {
+		"node": ">=22.4"
+	},
+	"packageManager": "pnpm@12.21.0",
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run",
+		"lint": "biome check",
+		"check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && publint",
+		"prepublishOnly": "pnpm check"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.11",
+		"publint": "^0.3.25",
+		"typescript": "^7.1.2",
+		"vitest": "^5.1.2"
+	}
+}

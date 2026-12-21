@@ -1,0 +1,175 @@
+# parcferme
+
+A typed TypeScript client for F1's unofficial live timing feed (SignalR Core at
+`wss://livetiming.formula1.com/signalrcore`), published on npm as `parcferme`. It's for people
+building live things in JS/TS: dashboards, bots, overlays and small displays. It is not a port of
+FastF1's analysis features; FastF1 (`fastf1/livetiming/client.py`) is only a reference for feed
+behaviour. The original project brief is in `docs/brief.md`.
+
+## Workflow
+
+1. **Plan first.** Research, present the plan and wait for approval before editing code. A ticket
+   the owner asks you to implement is an approved plan.
+2. **Branch** from an up-to-date `main` before the first edit, one branch per change:
+   `feature/<name>`, `bugfix/<name>`, `docs/<name>` or `chore/<name>`.
+3. **Hand back a commit message** when the work is ready. The owner commits, pushes, opens the pull
+   request and merges. Lowercase, past-tense Conventional Commits summary, then one sentence per
+   change:
+
+   ```
+   feat(core): added the merge
+
+   - Added mergeUpdate with keyframe and _deleted handling.
+   - Added unit tests with synthetic feed data.
+   ```
+
+## Code style
+
+- **Minimalist and easy to understand.** Prefer the simplest design that works: few
+  abstractions, small modules, obvious control flow, no speculative options or generality.
+  Challenge extra layers, options and dependencies.
+- TypeScript strict, ESM only, **no `any`**. Feed data starts as `unknown` and is narrowed.
+- Biome for formatting and linting (never ESLint or Prettier). Vitest for tests. pnpm.
+- Source imports use `.ts` extensions; `tsc` rewrites them to `.js` on build.
+- Short doc comments that explain why, and the feed facts behind the code.
+
+## Non-negotiable rules
+
+- **No runtime dependencies.** Ask the owner before adding any (this includes
+  `@microsoft/signalr` and schema libraries such as zod or valibot, which were decided against).
+- **Credentials:** never ask for, handle or store an F1 email or password, and never run a login
+  flow. A token is only ever passed in by the caller, used only as `Authorization: Bearer` to
+  `https://livetiming.formula1.com/static/`, never put in a URL, never followed through redirects,
+  never logged (at most `auth: on, expires <date>`) and never written to disk. Check `exp` locally
+  and refuse expired tokens. Telemetry topics (`CarData.z`, `Position.z`) are out of scope for v1.
+- **No real F1 data** in the repo, tests, docs or examples: F1's terms don't allow rehosting it.
+  Tests use small hand-written (synthetic) data inline in the test files, modelled on the real
+  shapes. `*.jsonStream`, `recordings/` and `.cache/` are gitignored. Never copy from Pitboard's
+  `fixtures/` or `.cache/`.
+- **Tests never touch the network.** Network code takes its connection or `fetch` as a parameter so
+  tests can pass a fake.
+- **Unofficial:** the README says so; no F1 trademarks in the name or logo.
+- **Be polite to F1's servers:** no polling loops and no automatic retries on the archive.
+
+## Commands
+
+- `pnpm check` runs everything CI runs: lint, typecheck, tests, build, publint.
+- `pnpm test`, `pnpm typecheck`, `pnpm lint` (`pnpm biome check --write` to fix), `pnpm build`.
+
+## Design (decided)
+
+- **Layers:** core (no network, Node and browsers) → live client → recorder and replay → archive
+  client → helpers. Each usable alone.
+- **Entry points:** `parcferme` works everywhere; `parcferme/node` holds only file-system code
+  (writing recordings, reading a recording folder).
+- **Targets:** Node ≥22.4 (stable global `WebSocket`) and modern browsers (ES2022). Built with plain
+  `tsc`, no bundler.
+- **Shapes:** each topic is described with a tiny hand-written shape description (`str`, `num`,
+  `bool`, `obj`, `record`, `list`), and the TypeScript types are inferred from it. Every field is
+  optional in the types, because any field can be missing. `Patch<T>` (partial at any depth,
+  arrays as index-keyed objects, `_deleted`, `_kf`) is derived from the state type.
+- **Drift:** updates are checked when they arrive. A known field with the wrong type is dropped and
+  reported; an unknown field is kept and reported once. Nothing throws. Reports name paths and
+  types, never values.
+- **Raw values:** the state keeps strings exactly as the feed sent them. Helpers parse on request
+  and return `undefined` instead of throwing.
+- **Merge:** immutable with structural sharing (untouched branches keep their identity, so UIs can
+  compare references). Unsafe keys are skipped and array indexes capped.
+- **SignalR:** a small hand-written SignalR Core JSON client over `WebSocket` and `fetch`, behind a
+  small connection interface so tests (and users) can swap it.
+- **Topics:** start with `SessionInfo`, `TimingData`, `TimingAppData`, `TimingStats`, `DriverList`,
+  `TrackStatus`, `ExtrapolatedClock`, `LapCount`, `RaceControlMessages`, `Heartbeat`. Adding a
+  topic or an optional field must never be a breaking change; unknown topics pass through as JSON.
+- **Calendar:** not in the package; the README points to the Jolpica F1 API.
+
+## Milestones
+
+0. `chore/setup`: repo, tooling, CI, README stub; the owner publishes the `0.0.0` placeholder.
+1. 0.1.0 core: shapes and types, merge, `.jsonStream` parse and format, drift checks, helpers, and a
+   local-only drift script (`pnpm drift <folder>`, prints to the terminal, writes nothing).
+2. Connection test (negotiate vs skip negotiate, browser origin), then 0.2.0 live client.
+3. 0.3.0 recorder and replay.
+4. 0.4.0 archive client.
+5. 1.0 after a few race weekends with Pitboard running on it.
+
+## The F1 feed: facts and gotchas
+
+Undocumented and changed without notice: treat these as "believed correct, verify against real
+data". Most were verified in Pitboard against 2026 sessions. Update this section when you find a
+discrepancy.
+
+### Live connection
+
+- ASP.NET Core SignalR at `https://livetiming.formula1.com/signalrcore`, hub `Streaming`. The legacy
+  `/signalr` endpoint is deprecated.
+- Call `Subscribe` with an array of topic names. The reply is an object keyed by topic with each
+  topic's full state. After that, updates arrive as `feed` invocations with arguments
+  `(topic, data, timestamp)`.
+- No login is needed for the topics above. `negotiate` answers without one. FastF1's extra
+  OPTIONS request for an `AWSALBCORS` cookie was not needed (verified with `@microsoft/signalr` in
+  Node); try it if connecting starts failing.
+- Between sessions the `Subscribe` reply is the last session's final state, and no `feed` messages
+  arrive. Connecting before a session can give the previous session's timing under the new
+  `SessionInfo`; seconds later F1 sends a keyframe (`_kf: true`) per timing topic with the new
+  session's cars.
+- **After every (re)connect, the `Subscribe` reply replaces the whole state,** so a new session
+  never inherits stale topics (e.g. `LapCount` kept the race's value all through the next
+  practice). Queue feed updates that arrive before the reply and apply them after it.
+- Reconnect with backoff (Pitboard: 1s doubling to 60s, reset after a good connection).
+- Browsers: the negotiate request is subject to CORS. Whether a browser can connect directly is
+  still to be tested (milestone 2).
+
+### Static archive
+
+- Season index: `https://livetiming.formula1.com/static/{year}/Index.json`, listing meetings and
+  sessions with each session's relative `Path`. Per session: `{Topic}.jsonStream` (updates) and
+  `{Topic}.json` (final state).
+- `.jsonStream`: one update per line, `HH:MM:SS.mmm{json}`. The time is an offset from the start of
+  the **recording** (which began ~15 minutes before the session), not the session start. Files can
+  start with a UTF-8 BOM and use CRLF. Use `Utc` fields for real times.
+- **Since ~15 Oct 2026 everything under `/static/{year}/` needs an F1 TV token**
+  (`Authorization: Bearer <subscriptionToken>`), otherwise a bare CloudFront 401. Only the root
+  `static/SessionInfo.json` stays open. Source: FastF1 issue #978.
+- With a token, a missing file returns **403, not 404**. Treat 403 and 404 as missing; only 401
+  means the token was refused. Not every session has every topic (practice has no `LapCount`).
+
+### Payload quirks
+
+- **Arrays arrive as objects keyed by index** (`{"0": {...}, "3": {...}}`) and merge into the
+  existing entries.
+- Updates contain only changed fields: missing means unchanged, not null.
+- `_kf: true` at the top of a topic's update means it's the topic's full state: **replace, don't
+  merge** (otherwise a car missing from the keyframe keeps its old line). Drop the marker.
+- `_deleted` is an array of keys to remove at the same level, e.g.
+  `{"PersonalBestLapTime":{"Value":"","_deleted":["Position"]}}` (seen in `TimingStats`).
+- `.z` topics are base64-encoded raw deflate (out of scope for v1).
+- Drivers are keyed by racing number as a **string** (`"1"`, `"44"`). `Position` is a string too.
+- The feed can report duplicate positions or stale `InPit` flags; consumers should sort
+  defensively.
+
+### Fields worth knowing
+
+- `SessionInfo.Type` is `Practice` | `Qualifying` | `Race`; `Name` tells sprint sessions apart;
+  practice has `Number`. `SessionInfo.Path` is the session's archive path.
+- `TimingData.Lines[n]`: `Position`, `GapToLeader`, `IntervalToPositionAhead.Value`, `InPit`,
+  `PitOut`, `Retired`, `Stopped`, `BestLapTime` (`Value`, `Lap`), `Sectors[0..2]` (`Value`,
+  `PreviousValue`, `OverallFastest`, `PersonalFastest`, `Segments[].Status`).
+- Gap and interval strings seen: `""`, `"LAP 23"` (leader), `"+0.892"`, `"1L"`.
+- Qualifying: `TimingData.SessionPart` (1/2/3), `NoEntries` (cars per part, never hard-code),
+  `Lines[n].KnockedOut`, `Lines[n].BestLapTimes` (a real array, one per part). `Lines[n].Cutoff`
+  was always false: don't rely on it. `CutOffTime` is the 107% time.
+- Segment status `2064` is the pit lane; `0` is not yet reached. A new sector 1 time clears
+  sectors 2 and 3.
+- `TimingAppData.Lines[n].Stints[]`: `Compound`, `TotalLaps` (the latest entry is the current tyre).
+- `TimingStats.Lines[n]`: `PersonalBestLapTime` (`Value`, `Lap`, `Position`), `BestSectors[i]`,
+  `BestSpeeds`.
+- `DriverList[n]`: `Tla`, `TeamColour` (hex **without** `#`), `RacingNumber`.
+- `TrackStatus.Status`: `"1"` green, `"2"` yellow, `"4"` SC, `"5"` red, `"6"` VSC, `"7"` VSC
+  ending.
+- `LapCount`: `CurrentLap`, `TotalLaps`.
+- **The clock must be extrapolated.** `ExtrapolatedClock` (`Utc`, `Remaining`, `Extrapolating`)
+  only updates when the clock starts or stops. While `Extrapolating` is true, count `Remaining`
+  down from `Utc`. An update can omit `Extrapolating` (unchanged).
+- **`ExtrapolatedClock.Utc` is not "now"**; it's when `Remaining` was set. The feed's "now" is
+  `Heartbeat.Utc` (every ~15s, up to 7 fractional digits). Map offsets to UTC by keeping the latest
+  `Utc − offset` estimate (delays only make a heartbeat look early).

@@ -1,2 +1,14 @@
-// Placeholder for the 0.0.0 release that claims the package name. The API arrives in 0.1.0.
-export {};
+export { isJsonObject, type Json, type JsonObject } from "./json.ts";
+export {
+	formatJsonStreamLine,
+	type JsonStreamEntry,
+	type JsonStreamError,
+	parseJsonStream,
+	parseJsonStreamLine,
+} from "./json-stream.ts";
+export {
+	applyUpdate,
+	type FeedState,
+	isKeyframe,
+	mergePatch,
+} from "./merge.ts";

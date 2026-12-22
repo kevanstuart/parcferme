@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>parcferme browser check</title>
+		<style>
+			body {
+				font: 16px/1.5 system-ui, sans-serif;
+				margin: 2rem;
+			}
+			li.ok::before {
+				content: "✓ ";
+				color: green;
+			}
+			li.fail::before {
+				content: "✗ ";
+				color: firebrick;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>parcferme browser check</h1>
+		<p>
+			Connects to the live timing feed with a plain WebSocket, does the SignalR handshake,
+			subscribes to <code>Heartbeat</code> and closes. Shows steps only, never feed values.
+		</p>
+		<ul id="steps"></ul>
+		<p id="result"><strong>Running…</strong></p>
+		<script>
+			const RS = "\u001e";
+			const steps = document.getElementById("steps");
+			const result = document.getElementById("result");
+			let done = false;
+
+			function step(text, ok = true) {
+				const item = document.createElement("li");
+				item.className = ok ? "ok" : "fail";
+				item.textContent = text;
+				steps.append(item);
+			}
+
+			function finish(ok, text) {
+				if (done) return;
+				done = true;
+				clearTimeout(timer);
+				result.innerHTML = `<strong>${ok ? "OK" : "FAILED"}</strong>: ${text}`;
+				ws.close();
+			}
+
+			const timer = setTimeout(() => finish(false, "timed out after 10 seconds"), 10_000);
+			const ws = new WebSocket("wss://livetiming.formula1.com/signalrcore");
+
+			ws.onopen = () => {
+				step("WebSocket opened");
+				ws.send(JSON.stringify({ protocol: "json", version: 1 }) + RS);
+			};
+			ws.onerror = () => {
+				step("WebSocket error", false);
+				finish(false, "the browser could not connect (see the console for details)");
+			};
+			ws.onclose = (event) => finish(false, `closed early (code ${event.code})`);
+			ws.onmessage = (event) => {
+				for (const frame of String(event.data).split(RS)) {
+					if (frame === "") continue;
+					const message = JSON.parse(frame);
+					if (message.type === undefined) {
+						if (message.error) {
+							step(`Handshake refused: ${message.error}`, false);
+							return finish(false, "handshake refused");
+						}
+						step("Handshake accepted");
+						const subscribe = {
+							type: 1,
+							invocationId: "0",
+							target: "Subscribe",
+							arguments: [["Heartbeat"]],
+						};
+						ws.send(JSON.stringify(subscribe) + RS);
+					} else if (message.type === 3 && message.invocationId === "0") {
+						if (message.error) {
+							step(`Subscribe failed: ${message.error}`, false);
+							return finish(false, "subscribe failed");
+						}
+						step(`Subscribed, reply topics: ${Object.keys(message.result ?? {}).join(", ")}`);
+						finish(true, `a browser page at ${location.origin} can use the live feed directly`);
+					}
+				}
+			};
+		</script>
+	</body>
+</html>

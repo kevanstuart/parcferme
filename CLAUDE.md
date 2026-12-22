@@ -58,8 +58,8 @@ behaviour. The original project brief is in `docs/brief.md`.
 - `pnpm test`, `pnpm typecheck`, `pnpm lint` (`pnpm biome check --write` to fix), `pnpm build`.
 - `pnpm drift <folder>` checks local `.jsonStream` recordings against the topic shapes and prints
   type changes, new fields and fields never seen. Paths and types only, never values; it writes
-  nothing. Never commit its input. Run it before each release (2026-12-21: 8 sessions, 0 type
-  changes).
+  nothing. Never commit its input. Run it before each release (2026-12-22: 8 sessions, 0 type
+  changes, 0 new fields).
 - `pnpm connection-test` makes three short connections to the live feed (negotiate + WebSocket,
   WebSocket only, WebSocket with a web page's `Origin`) and prints which work. Topic names and
   errors only. It contacts F1's servers: run it only when checking connection behaviour.
@@ -109,8 +109,8 @@ behaviour. The original project brief is in `docs/brief.md`.
 0. `chore/setup`: repo, tooling, CI, README stub; the owner publishes the `0.0.0` placeholder.
 1. 0.1.0 core: shapes and types, merge, `.jsonStream` parse and format, drift checks, helpers, and a
    local-only drift script (`pnpm drift <folder>`, prints to the terminal, writes nothing).
-2. Connection test (done 2026-12-22: a direct WebSocket works in Node and browsers, negotiate not
-   needed), then 0.2.0 live client.
+2. 0.2.0 live client (done 2026-12-22): a direct WebSocket works in Node and browsers, negotiate
+   not needed.
 3. 0.3.0 recorder and replay.
 4. 0.4.0 archive client.
 5. 1.0 after a few race weekends with Pitboard running on it.

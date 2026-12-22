@@ -71,6 +71,8 @@ export const topicShapes = {
 			LastName: str,
 			Reference: str,
 			HeadshotUrl: str,
+			/** Seen in 2026 sessions; meaning unknown. */
+			PublicIdRight: str,
 		}),
 	),
 

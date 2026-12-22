@@ -1,0 +1,31 @@
+name: Publish
+
+# Publishes to npm when a version tag (v1.2.3) is pushed. Uses npm trusted publishing: no npm
+# token is stored, and npm adds provenance automatically. The trusted publisher is configured on
+# npmjs.com for this repository and this workflow file, without the publish permission, so this
+# only stages the version: the owner approves it on npmjs.com before it goes live.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check the tag matches package.json
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      # prepublishOnly runs pnpm check (lint, typecheck, tests, build, publint) first.
+      - run: npm publish

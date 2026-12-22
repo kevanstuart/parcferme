@@ -146,6 +146,23 @@ describe("createLiveClient", () => {
 		expect(updates).toEqual([[client.state, "LapCount", { CurrentLap: 2 }]]);
 	});
 
+	it("passes the raw reply and raw updates on, before any checks", async () => {
+		const raw: unknown[] = [];
+		const { fake } = start({
+			onSnapshot: (_state, reply) => raw.push(reply),
+			onMessage: (topic, data) => raw.push([topic, data]),
+		});
+		await flush();
+		fake.last.reply({ LapCount: { CurrentLap: "1" }, NotSubscribed: {} });
+		await flush();
+		fake.last.handlers.onFeed(["LapCount", { CurrentLap: "2" }]);
+		fake.last.handlers.onFeed(["NotSubscribed", {}]);
+		expect(raw).toEqual([
+			{ LapCount: { CurrentLap: "1" } },
+			["LapCount", { CurrentLap: "2" }],
+		]);
+	});
+
 	it("reports each drift once and leaves the wrong value out", async () => {
 		const drift: Drift[] = [];
 		const { client, fake } = start({ onDrift: (item) => drift.push(item) });

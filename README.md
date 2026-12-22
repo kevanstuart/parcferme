@@ -9,7 +9,7 @@ things in JavaScript and TypeScript: dashboards, bots, overlays and small displa
 > change without notice.
 
 **Status:** the core (typed topics, the merge, shape checks, the archive's `.jsonStream`
-format and helpers) and the live client. Recorder and replay, and an archive client, follow. No runtime dependencies. Runs in Node 22.4+ and modern browsers.
+format and helpers), the live client, and recording and replay. An archive client follows. No runtime dependencies. Runs in Node 22.4+ and modern browsers.
 
 ```sh
 npm install parcferme
@@ -49,9 +49,10 @@ const client = createLiveClient({
 client.stop();
 ```
 
-- **Options:** `topics` (defaults to the known topics below), `onSnapshot(state)`,
-  `onUpdate(state, topic, patch)`, `onDrift(drift)` and `onStatus(status, error?)`, where status
-  is `connecting`, `live`, `reconnecting` or `stopped`.
+- **Options:** `topics` (defaults to the known topics below), `onSnapshot(state, raw)`,
+  `onUpdate(state, topic, patch)`, `onMessage(topic, data)`, `onDrift(drift)` and
+  `onStatus(status, error?)`, where status is `connecting`, `live`, `reconnecting` or `stopped`.
+  `raw` and `onMessage` give you the feed exactly as F1 sent it, before any checks.
 - **Fresh state:** after every (re)connect the feed sends each topic's full state, which
   replaces the whole state (`onSnapshot`), so nothing stale survives into a new session.
 - **Reconnects** wait 1s, doubling up to 60s, and reset once connected. Between sessions the
@@ -59,6 +60,49 @@ client.stop();
 - **Drift** (see below) is reported once per field.
 - **Your own connection:** pass `connect` to use something other than `connectSignalR`, e.g. a
   fake in tests or a relay.
+
+## Recording and replay
+
+In Node, `parcferme/node` records the live feed as F1 sent it, in the archive's `.jsonStream`
+format, one folder per session (`recordings/<year>/<meeting>/<session>_live/`):
+
+```ts
+import { createLiveClient } from "parcferme";
+import { createRecorder } from "parcferme/node";
+
+const recorder = createRecorder({ dir: "recordings" });
+createLiveClient({
+	onSnapshot: (_state, raw) => recorder.snapshot(raw),
+	onMessage: recorder.update,
+});
+```
+
+`createReplay` plays a recording back with the same callbacks as the live client, so your app
+doesn't need to know which one it's getting. `readRecording` reads a session folder line by line
+into one time-ordered timeline:
+
+```ts
+import { createReplay } from "parcferme";
+import { readRecording } from "parcferme/node";
+
+const replay = createReplay(
+	readRecording("recordings/2026/<meeting>/<session>_live"),
+	{
+		speed: 10, // ten times faster
+		fromMs: 15 * 60_000, // skip the first 15 minutes, applied at once
+		onUpdate(state, topic, patch, offsetMs) {},
+	},
+);
+await replay.done;
+```
+
+- **In the browser:** build the timeline yourself, e.g. `parseJsonStream(text)` for each topic
+  file, then `mergeTimelines` to put the topics in time order.
+- **The feed's "now":** `FeedClock` turns offsets into UTC from `Heartbeat`, so a replay's clock
+  shows the session's time, not yours. Pass it each update with `clock.observe(topic, offsetMs,
+  patch)`, then call `clock.nowAt(offsetMs)`.
+- **Your recordings stay yours:** F1's terms don't allow sharing feed data, so don't publish
+  them.
 
 ## Working with the state
 

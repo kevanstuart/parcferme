@@ -1,4 +1,5 @@
-import { isJsonObject, type Json } from "./json.ts";
+import { isJsonObject, type Json, type JsonObject } from "./json.ts";
+import { notify, reportOnce } from "./notify.ts";
 import {
 	type ConnectFeed,
 	connectSignalR,
@@ -25,8 +26,13 @@ export type LiveStatus = "connecting" | "live" | "reconnecting" | "stopped";
 export type LiveOptions = {
 	/** Topics to subscribe to. Defaults to the known topics. */
 	topics?: readonly string[];
-	/** After each (re)connect, when the `Subscribe` reply has replaced the whole state. */
-	onSnapshot?: (state: TimingState) => void;
+	/**
+	 * After each (re)connect, when the `Subscribe` reply has replaced the whole state. `raw` is
+	 * the reply as F1 sent it (subscribed topics only), e.g. for a recorder.
+	 */
+	onSnapshot?: (state: TimingState, raw: JsonObject) => void;
+	/** Each feed update as F1 sent it, before it is checked, e.g. for a recorder. */
+	onMessage?: (topic: string, data: Json) => void;
 	/** After each update has been merged, with the update as merged. */
 	onUpdate?: (state: TimingState, topic: string, patch: Json) => void;
 	/** A field that doesn't match its topic's shape. Each topic, path and kind is reported once. */
@@ -47,7 +53,7 @@ export type LiveClient = {
 export function createLiveClient(options: LiveOptions = {}): LiveClient {
 	const topics = new Set(options.topics ?? Object.keys(topicShapes));
 	const connect = options.connect ?? ((handlers) => connectSignalR(handlers));
-	const reported = new Set<string>();
+	const report = reportOnce(options.onDrift);
 	let state: TimingState = {};
 	let stopped = false;
 	/** Increases whenever an attempt ends, so events from an old connection are ignored. */
@@ -61,7 +67,7 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 		const id = attempt;
 		const current = () => id === attempt && !stopped;
 		let queue: unknown[][] | undefined = [];
-		call(() => options.onStatus?.("connecting"));
+		notify(() => options.onStatus?.("connecting"));
 		try {
 			const opened = await connect({
 				onFeed: (args) => {
@@ -95,7 +101,7 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 			}
 			queue = undefined;
 			retryMs = FIRST_RETRY_MS;
-			call(() => options.onStatus?.("live"));
+			notify(() => options.onStatus?.("live"));
 		} catch (error) {
 			if (current()) {
 				retry(error instanceof Error ? error : new Error(String(error)));
@@ -107,7 +113,7 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 		attempt += 1;
 		connection?.close();
 		connection = undefined;
-		call(() => options.onStatus?.("reconnecting", error));
+		notify(() => options.onStatus?.("reconnecting", error));
 		retryTimer = setTimeout(() => void open(), retryMs);
 		retryMs = Math.min(retryMs * 2, MAX_RETRY_MS);
 	}
@@ -115,9 +121,11 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 	/** The reply holds each topic's full state, so it replaces everything: nothing stale survives. */
 	function applySnapshot(reply: unknown): void {
 		let next: TimingState = {};
+		const raw: JsonObject = {};
 		if (isJsonObject(reply)) {
 			for (const [topic, data] of Object.entries(reply)) {
 				if (topics.has(topic)) {
+					raw[topic] = data;
 					const result = applyUpdate(next, topic, data);
 					report(result.drift);
 					next = result.state;
@@ -125,7 +133,7 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 			}
 		}
 		state = next;
-		call(() => options.onSnapshot?.(next));
+		notify(() => options.onSnapshot?.(next, raw));
 	}
 
 	function applyFeed(args: unknown[]): void {
@@ -133,6 +141,7 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 		if (typeof topic !== "string" || !topics.has(topic) || !isJson(data)) {
 			return;
 		}
+		notify(() => options.onMessage?.(topic, data));
 		const result = applyUpdate(state, topic, data);
 		report(result.drift);
 		const { patch } = result;
@@ -141,17 +150,7 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 		}
 		state = result.state;
 		const next = state;
-		call(() => options.onUpdate?.(next, topic, patch));
-	}
-
-	function report(drift: Drift[]): void {
-		for (const item of drift) {
-			const key = `${item.topic} ${item.path} ${item.kind}`;
-			if (!reported.has(key)) {
-				reported.add(key);
-				call(() => options.onDrift?.(item));
-			}
-		}
+		notify(() => options.onUpdate?.(next, topic, patch));
 	}
 
 	void open();
@@ -169,18 +168,9 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 			clearTimeout(retryTimer);
 			connection?.close();
 			connection = undefined;
-			call(() => options.onStatus?.("stopped"));
+			notify(() => options.onStatus?.("stopped"));
 		},
 	};
-}
-
-/** A failing callback must not stop the feed, so its error is logged instead. */
-function call(callback: () => void): void {
-	try {
-		callback();
-	} catch (error) {
-		console.error("parcferme: a live client callback threw", error);
-	}
 }
 
 /** The connection parsed the data from JSON, so anything but `undefined` (or a function) is JSON. */

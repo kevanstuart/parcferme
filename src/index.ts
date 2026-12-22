@@ -1,4 +1,5 @@
 export { remainingMs } from "./clock.ts";
+export { FeedClock } from "./feed-clock.ts";
 export { isJsonObject, type Json, type JsonObject } from "./json.ts";
 export {
 	formatJsonStreamLine,
@@ -24,6 +25,11 @@ export {
 	teamColour,
 } from "./parse.ts";
 export {
+	createReplay,
+	type Replay,
+	type ReplayOptions,
+} from "./replay.ts";
+export {
 	bool,
 	checkPatch,
 	type Infer,
@@ -45,6 +51,7 @@ export {
 	LIVE_URL,
 } from "./signalr.ts";
 export { applyUpdate, type Drift, type TimingState } from "./state.ts";
+export { mergeTimelines, type TimelineEntry } from "./timeline.ts";
 export {
 	isTopic,
 	type Topic,

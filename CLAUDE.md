@@ -56,6 +56,10 @@ behaviour. The original project brief is in `docs/brief.md`.
 
 - `pnpm check` runs everything CI runs: lint, typecheck, tests, build, publint.
 - `pnpm test`, `pnpm typecheck`, `pnpm lint` (`pnpm biome check --write` to fix), `pnpm build`.
+- `pnpm drift <folder>` checks local `.jsonStream` recordings against the topic shapes and prints
+  type changes, new fields and fields never seen. Paths and types only, never values; it writes
+  nothing. Never commit its input. Run it before each release (2026-12-21: 8 sessions, 0 type
+  changes).
 
 ## Design (decided)
 

@@ -32,14 +32,16 @@
 	"packageManager": "pnpm@12.21.0",
 	"scripts": {
 		"build": "tsc -p tsconfig.build.json",
-		"typecheck": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.json && tsc -p scripts/tsconfig.json",
 		"test": "vitest run",
 		"lint": "biome check",
 		"check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && publint",
+		"drift": "node scripts/drift.ts",
 		"prepublishOnly": "pnpm check"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.11",
+		"@types/node": "^22.20.8",
 		"publint": "^0.3.25",
 		"typescript": "^7.1.2",
 		"vitest": "^5.1.2"

@@ -1,6 +1,6 @@
 {
 	"name": "parcferme",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Typed TypeScript client for the unofficial F1 live timing feed: live, recording, replay and archive. Unofficial, not affiliated with Formula 1.",
 	"keywords": [
 		"live-timing",

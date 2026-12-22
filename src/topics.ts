@@ -71,7 +71,6 @@ export const topicShapes = {
 			LastName: str,
 			Reference: str,
 			HeadshotUrl: str,
-			CountryCode: str,
 		}),
 	),
 
@@ -87,6 +86,10 @@ export const topicShapes = {
 				/** `"+1.204"`, `"1L"`, `"LAP 23"` (the leader) or `""`. */
 				GapToLeader: str,
 				IntervalToPositionAhead: obj({ Value: str, Catching: bool }),
+				/** Practice and qualifying: `"+0.412"` or `""` (the fastest car). */
+				TimeDiffToFastest: str,
+				/** Practice and qualifying: `"+0.412"` or `""` (the fastest car). */
+				TimeDiffToPositionAhead: str,
 				Retired: bool,
 				InPit: bool,
 				PitOut: bool,
@@ -111,7 +114,7 @@ export const topicShapes = {
 				LastLapTime: speed,
 				/** Qualifying: one entry per part. */
 				BestLapTimes: list(obj({ Value: str, Lap: num })),
-				/** Qualifying: one entry per part. */
+				/** Qualifying: one entry per part. Note the lowercase `t` in `Diffto`. */
 				Stats: list(
 					obj({ TimeDiffToFastest: str, TimeDifftoPositionAhead: str }),
 				),
@@ -127,6 +130,8 @@ export const topicShapes = {
 		NoEntries: list(num),
 		/** The 107% time, not the drop-zone time. */
 		CutOffTime: str,
+		/** Qualifying: the cut-off rule as a whole-number string, e.g. `"107"`. */
+		CutOffPercentage: str,
 	}),
 
 	TimingAppData: obj({

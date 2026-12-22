@@ -8,9 +8,8 @@ things in JavaScript and TypeScript: dashboards, bots, overlays and small displa
 > are trade marks of Formula One Licensing B.V. The live timing feed is undocumented and can
 > change without notice.
 
-**Status:** 0.1.0 is the core: typed topics, the merge, shape checks, the archive's
-`.jsonStream` format and helpers. The live client, recorder and replay, and archive client
-follow. No runtime dependencies. Runs in Node 22.4+ and modern browsers.
+**Status:** the core (typed topics, the merge, shape checks, the archive's `.jsonStream`
+format and helpers) and the live client. Recorder and replay, and an archive client, follow. No runtime dependencies. Runs in Node 22.4+ and modern browsers.
 
 ```sh
 npm install parcferme
@@ -27,7 +26,41 @@ left untouched. This package treats feed data the same way:
 - **Untouched:** values stay exactly as the feed sent them (`"1:31.285"`, `"+0.412"`,
   `"LAP 23"`). Helpers parse them when you ask.
 
-## Usage
+## Live timing
+
+`createLiveClient` connects to the live feed, keeps a typed state and reconnects when the
+connection drops. No login is needed, and it works the same in Node 22.4+ and in browsers (it
+uses the built-in `WebSocket`).
+
+```ts
+import { createLiveClient, parseGap } from "parcferme";
+
+const client = createLiveClient({
+	onUpdate(state, topic) {
+		const car = state.TimingData?.Lines?.["7"];
+		console.log(topic, car?.Position, parseGap(car?.GapToLeader));
+	},
+	onStatus(status, error) {
+		console.log(status, error?.message ?? "");
+	},
+});
+
+// Later:
+client.stop();
+```
+
+- **Options:** `topics` (defaults to the known topics below), `onSnapshot(state)`,
+  `onUpdate(state, topic, patch)`, `onDrift(drift)` and `onStatus(status, error?)`, where status
+  is `connecting`, `live`, `reconnecting` or `stopped`.
+- **Fresh state:** after every (re)connect the feed sends each topic's full state, which
+  replaces the whole state (`onSnapshot`), so nothing stale survives into a new session.
+- **Reconnects** wait 1s, doubling up to 60s, and reset once connected. Between sessions the
+  feed is quiet; that's normal.
+- **Drift** (see below) is reported once per field.
+- **Your own connection:** pass `connect` to use something other than `connectSignalR`, e.g. a
+  fake in tests or a relay.
+
+## Working with the state
 
 The feed sends each topic's full state once, then updates with only the fields that changed.
 Arrays arrive as objects keyed by index, `_kf: true` marks a full replacement and `_deleted`

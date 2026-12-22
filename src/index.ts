@@ -7,6 +7,12 @@ export {
 	parseJsonStream,
 	parseJsonStreamLine,
 } from "./json-stream.ts";
+export {
+	createLiveClient,
+	type LiveClient,
+	type LiveOptions,
+	type LiveStatus,
+} from "./live.ts";
 export { type FeedState, isKeyframe, mergePatch, mergeTopic } from "./merge.ts";
 export {
 	type Gap,
@@ -31,6 +37,13 @@ export {
 	type ShapeIssue,
 	str,
 } from "./shape.ts";
+export {
+	type ConnectFeed,
+	connectSignalR,
+	type FeedConnection,
+	type FeedHandlers,
+	LIVE_URL,
+} from "./signalr.ts";
 export { applyUpdate, type Drift, type TimingState } from "./state.ts";
 export {
 	isTopic,

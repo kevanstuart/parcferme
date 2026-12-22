@@ -8,7 +8,13 @@ things in JavaScript and TypeScript: dashboards, bots, overlays and small displa
 > are trade marks of Formula One Licensing B.V. The live timing feed is undocumented and can
 > change without notice.
 
-**Status:** work in progress. `0.0.0` only claims the name and contains no code yet.
+**Status:** 0.1.0 is the core: typed topics, the merge, shape checks, the archive's
+`.jsonStream` format and helpers. The live client, recorder and replay, and archive client
+follow. No runtime dependencies. Runs in Node 22.4+ and modern browsers.
+
+```sh
+npm install parcferme
+```
 
 ## Why "parc fermé"?
 
@@ -21,17 +27,89 @@ left untouched. This package treats feed data the same way:
 - **Untouched:** values stay exactly as the feed sent them (`"1:31.285"`, `"+0.412"`,
   `"LAP 23"`). Helpers parse them when you ask.
 
-## Planned
+## Usage
 
-- **Core** (runs in Node and browsers): typed topics, the merge, the archive's `.jsonStream`
-  format and shape checks.
-- **Live client:** connect, subscribe, typed snapshot and update events, reconnect. No login.
-- **Recorder and replay:** record the live feed and replay it at any speed with the same API.
-- **Archive client:** bring your own F1 TV token. The package never asks for, stores or logs
-  credentials and never runs a login flow.
-- **Helpers:** parse lap times, gaps and intervals, and an extrapolated session clock.
+The feed sends each topic's full state once, then updates with only the fields that changed.
+Arrays arrive as objects keyed by index, `_kf: true` marks a full replacement and `_deleted`
+removes keys. `applyUpdate` handles all of that and returns a new, typed state:
 
-No runtime dependencies.
+```ts
+import { applyUpdate, parseGap, type TimingState } from "parcferme";
+
+let state: TimingState = {};
+
+// Example data in the feed's format.
+const result = applyUpdate(state, "TimingData", {
+	Lines: { "7": { Position: "2", GapToLeader: "+0.412" } },
+});
+state = result.state;
+
+state.TimingData?.Lines?.["7"]?.Position; // "2" (typed string | undefined)
+parseGap(state.TimingData?.Lines?.["7"]?.GapToLeader); // { kind: "time", ms: 412 }
+```
+
+- **Typed:** known topics have full types; every field is optional, because the feed can leave
+  any field out. Other topics are accepted as plain JSON.
+- **Immutable:** the state is never changed in place, and parts an update didn't touch keep
+  their identity, so UI frameworks can compare references.
+- **Checked:** `result.drift` lists fields that don't match the expected shape. A value with the
+  wrong type is left out (so the types stay true); an unknown field is kept. Nothing throws.
+
+```ts
+for (const drift of result.drift) {
+	// e.g. { topic: "TimingData", path: "Lines.*.Position", kind: "type", expected: "string", got: "number" }
+	console.warn("feed drift", drift);
+}
+```
+
+### Known topics
+
+`SessionInfo`, `DriverList`, `TimingData`, `TimingAppData`, `TimingStats`, `TrackStatus`,
+`ExtrapolatedClock`, `LapCount`, `RaceControlMessages`, `Heartbeat`. Use `TopicState<"TimingData">`
+for a topic's type and `TopicPatch<"TimingData">` for its updates.
+
+### Archive format
+
+Recordings and the archive store each topic as a `.jsonStream` file: one update per line,
+`HH:MM:SS.mmm{json}`, timed from the start of the recording.
+
+```ts
+import { applyUpdate, parseJsonStream, type TimingState } from "parcferme";
+
+const { entries, errors } = parseJsonStream(text); // bad lines are reported, not thrown
+let state: TimingState = {};
+for (const { offsetMs, data } of entries) {
+	state = applyUpdate(state, "TimingData", data).state;
+}
+```
+
+`formatJsonStreamLine(offsetMs, data)` writes a line.
+
+### Helpers
+
+Each returns `undefined` for anything it can't parse, including `""`.
+
+| Helper          | Example                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `parseLapTime`  | `"1:31.285"` → `91285` (ms)                                                                                                |
+| `parseGap`      | `"+0.412"` → `{ kind: "time", ms: 412 }`, `"1L"` → `{ kind: "laps", laps: 1 }`, `"LAP 23"` → `{ kind: "leader", lap: 23 }` |
+| `parsePosition` | `"3"` → `3`                                                                                                                |
+| `parseDuration` | `"00:15:00"` → `900000` (ms)                                                                                               |
+| `parseUtc`      | `"2026-01-01T12:00:00.1234567Z"` → epoch ms                                                                                |
+| `teamColour`    | `"3671C6"` → `"#3671C6"`                                                                                                   |
+| `remainingMs`   | session time left from `ExtrapolatedClock`, counted down while the clock runs                                              |
+
+```ts
+import { remainingMs } from "parcferme";
+
+remainingMs(state.ExtrapolatedClock, Date.now()); // e.g. 1754000
+```
+
+## Credentials
+
+The planned archive client will take an F1 TV token you pass in. The package never asks for,
+stores or logs credentials, never runs a login flow, sends the token only to F1's archive and
+refuses expired tokens.
 
 ## The season calendar
 

@@ -163,9 +163,11 @@ discrepancy.
   `PitOut`, `Retired`, `Stopped`, `BestLapTime` (`Value`, `Lap`), `Sectors[0..2]` (`Value`,
   `PreviousValue`, `OverallFastest`, `PersonalFastest`, `Segments[].Status`).
 - Gap and interval strings seen: `""`, `"LAP 23"` (leader), `"+0.892"`, `"1L"`.
+- Practice and qualifying: `Lines[n].TimeDiffToFastest` and `TimeDiffToPositionAhead` (`"+0.412"`, `""`
+  for the fastest car). The per-part `Lines[n].Stats[]` spells it `TimeDifftoPositionAhead`.
 - Qualifying: `TimingData.SessionPart` (1/2/3), `NoEntries` (cars per part, never hard-code),
   `Lines[n].KnockedOut`, `Lines[n].BestLapTimes` (a real array, one per part). `Lines[n].Cutoff`
-  was always false: don't rely on it. `CutOffTime` is the 107% time.
+  was always false: don't rely on it. `CutOffTime` is the 107% time and `CutOffPercentage` its rule (`"107"`).
 - Segment status `2064` is the pit lane; `0` is not yet reached. A new sector 1 time clears
   sectors 2 and 3.
 - `TimingAppData.Lines[n].Stints[]`: `Compound`, `TotalLaps` (the latest entry is the current tyre).

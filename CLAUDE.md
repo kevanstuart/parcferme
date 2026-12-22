@@ -64,8 +64,9 @@ behaviour. The original project brief is in `docs/brief.md`.
   owner tags `main` with `v<version>` and pushes the tag. `.github/workflows/publish.yml` checks
   the tag matches, runs `pnpm check` and publishes through npm trusted publishing (provenance
   included, no npm token). The trusted publisher has neither the `publish` nor the `dist-tag`
-  permission, so the run only **stages** the version: the owner then approves it on npmjs.com
-  (with their own login and 2FA) before it goes live. Never grant those permissions to skip
+  permission, so the run only **stages** the version with `npm stage publish` (a plain
+  `npm publish` fails with "OIDC permission denied"): the owner then approves it on npmjs.com or
+  with `npm stage approve <stage-id>` (with their own login and 2FA) before it goes live. Never grant those permissions to skip
   the approval.
 
 ## Design (decided)

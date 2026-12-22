@@ -37,7 +37,9 @@
 		"lint": "biome check",
 		"check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && publint",
 		"drift": "node scripts/drift.ts",
-		"prepublishOnly": "pnpm check"
+		"connection-test": "node scripts/connection-test.ts",
+		"prepublishOnly": "pnpm check",
+		"browser-check": "node scripts/browser-check.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.11",

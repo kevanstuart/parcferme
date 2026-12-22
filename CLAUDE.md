@@ -60,6 +60,11 @@ behaviour. The original project brief is in `docs/brief.md`.
   type changes, new fields and fields never seen. Paths and types only, never values; it writes
   nothing. Never commit its input. Run it before each release (2026-12-21: 8 sessions, 0 type
   changes).
+- `pnpm connection-test` makes three short connections to the live feed (negotiate + WebSocket,
+  WebSocket only, WebSocket with a web page's `Origin`) and prints which work. Topic names and
+  errors only. It contacts F1's servers: run it only when checking connection behaviour.
+- `pnpm browser-check` serves a check page on `http://localhost:8000` (this machine only) that
+  connects to the live feed from a real browser and shows OK or FAILED. Ctrl+C to stop.
 - **Releasing:** a `chore/release` branch bumps `version` in `package.json`; after it merges, the
   owner tags `main` with `v<version>` and pushes the tag. `.github/workflows/publish.yml` checks
   the tag matches, runs `pnpm check` and publishes through npm trusted publishing (provenance
@@ -91,8 +96,9 @@ behaviour. The original project brief is in `docs/brief.md`.
   and return `undefined` instead of throwing.
 - **Merge:** immutable with structural sharing (untouched branches keep their identity, so UIs can
   compare references). Unsafe keys are skipped and array indexes capped.
-- **SignalR:** a small hand-written SignalR Core JSON client over `WebSocket` and `fetch`, behind a
-  small connection interface so tests (and users) can swap it.
+- **SignalR:** a small hand-written SignalR Core JSON client over the built-in `WebSocket` only
+  (no negotiate, no `fetch`, no cookies), behind a small connection interface so tests (and
+  users) can swap it.
 - **Topics:** start with `SessionInfo`, `TimingData`, `TimingAppData`, `TimingStats`, `DriverList`,
   `TrackStatus`, `ExtrapolatedClock`, `LapCount`, `RaceControlMessages`, `Heartbeat`. Adding a
   topic or an optional field must never be a breaking change; unknown topics pass through as JSON.
@@ -103,7 +109,8 @@ behaviour. The original project brief is in `docs/brief.md`.
 0. `chore/setup`: repo, tooling, CI, README stub; the owner publishes the `0.0.0` placeholder.
 1. 0.1.0 core: shapes and types, merge, `.jsonStream` parse and format, drift checks, helpers, and a
    local-only drift script (`pnpm drift <folder>`, prints to the terminal, writes nothing).
-2. Connection test (negotiate vs skip negotiate, browser origin), then 0.2.0 live client.
+2. Connection test (done 2026-12-22: a direct WebSocket works in Node and browsers, negotiate not
+   needed), then 0.2.0 live client.
 3. 0.3.0 recorder and replay.
 4. 0.4.0 archive client.
 5. 1.0 after a few race weekends with Pitboard running on it.
@@ -121,9 +128,13 @@ discrepancy.
 - Call `Subscribe` with an array of topic names. The reply is an object keyed by topic with each
   topic's full state. After that, updates arrive as `feed` invocations with arguments
   `(topic, data, timestamp)`.
-- No login is needed for the topics above. `negotiate` answers without one. FastF1's extra
-  OPTIONS request for an `AWSALBCORS` cookie was not needed (verified with `@microsoft/signalr` in
-  Node); try it if connecting starts failing.
+- No login is needed for the topics above. FastF1's extra OPTIONS request for an `AWSALBCORS`
+  cookie is not needed.
+- **Negotiate is not needed** (`pnpm connection-test`, 2026-12-22): a plain WebSocket to
+  `wss://livetiming.formula1.com/signalrcore`, with no connection id and no cookie, does the
+  handshake (`{"protocol":"json","version":1}` + `\u001e`) and `Subscribe` fine. The live client
+  uses only this. Negotiate (`POST /signalrcore/negotiate?negotiateVersion=1`) also works and
+  offers WebSockets, ServerSentEvents and LongPolling, and sets a cookie.
 - Between sessions the `Subscribe` reply is the last session's final state, and no `feed` messages
   arrive. Connecting before a session can give the previous session's timing under the new
   `SessionInfo`; seconds later F1 sends a keyframe (`_kf: true`) per timing topic with the new
@@ -132,8 +143,9 @@ discrepancy.
   never inherits stale topics (e.g. `LapCount` kept the race's value all through the next
   practice). Queue feed updates that arrive before the reply and apply them after it.
 - Reconnect with backoff (Pitboard: 1s doubling to 60s, reset after a good connection).
-- Browsers: the negotiate request is subject to CORS. Whether a browser can connect directly is
-  still to be tested (milestone 2).
+- **Browsers can use the live feed directly** (verified in Chrome from `http://localhost:8000`,
+  2026-12-22, with `pnpm browser-check`): the direct WebSocket needs no CORS. Negotiate returns
+  no CORS header, so a page can't use it, which doesn't matter since it isn't needed.
 
 ### Static archive
 

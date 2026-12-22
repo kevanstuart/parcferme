@@ -111,7 +111,7 @@ behaviour. The original project brief is in `docs/brief.md`.
    local-only drift script (`pnpm drift <folder>`, prints to the terminal, writes nothing).
 2. 0.2.0 live client (done 2026-12-22): a direct WebSocket works in Node and browsers, negotiate
    not needed.
-3. 0.3.0 recorder and replay. The recorder saves the raw feed (not the checked state), so
+3. 0.3.0 recorder and replay (done 2026-12-22). The recorder saves the raw feed (not the checked state), so
    `pnpm drift` on recordings can still find type changes.
 4. 0.4.0 archive client.
 5. 1.0 after a few race weekends with Pitboard running on it.

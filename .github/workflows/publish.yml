@@ -17,9 +17,9 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -27,5 +27,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check the tag matches package.json
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
-      # prepublishOnly runs pnpm check (lint, typecheck, tests, build, publint) first.
-      - run: npm publish
+      # Explicit, in case npm stage doesn't run the prepublishOnly script.
+      - run: pnpm check
+      # npm stage arrived in npm 11; pin the version this was tested with.
+      - run: npm install --global npm@11.19.0
+      # Stages the version (a plain npm publish is refused with "OIDC permission denied"). The
+      # owner approves it on npmjs.com, or with `npm stage approve <stage-id>`.
+      - run: npm stage publish .

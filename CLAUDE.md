@@ -65,8 +65,9 @@ behaviour. The original project brief is in `docs/brief.md`.
   errors only. It contacts F1's servers: run it only when checking connection behaviour.
 - `pnpm browser-check` serves a check page on `http://localhost:8000` (this machine only) that
   connects to the live feed from a real browser and shows OK or FAILED. Ctrl+C to stop.
-- **Releasing:** a `chore/release` branch bumps `version` in `package.json`; after it merges, the
-  owner tags `main` with `v<version>` and pushes the tag. `.github/workflows/publish.yml` checks
+- **Releasing:** a `chore/release-<version>` branch bumps `version` in `package.json` and adds the
+  version's entry to `CHANGELOG.md`; after it merges, the owner tags `main` with `v<version>`
+  and pushes the tag. `.github/workflows/publish.yml` checks
   the tag matches, runs `pnpm check` and publishes through npm trusted publishing (provenance
   included, no npm token). The trusted publisher has neither the `publish` nor the `dist-tag`
   permission, so the run only **stages** the version with `npm stage publish` (a plain

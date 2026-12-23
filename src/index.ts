@@ -34,6 +34,7 @@ export {
 export {
 	createReplay,
 	type Replay,
+	type ReplayClock,
 	type ReplayOptions,
 } from "./replay.ts";
 export {

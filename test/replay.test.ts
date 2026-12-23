@@ -81,6 +81,65 @@ describe("createReplay", () => {
 		expect(replay.state.LapCount).toEqual({ CurrentLap: 1, TotalLaps: 50 });
 	});
 
+	it("uses a given clock, timing each wait from the start so waits don't add up", async () => {
+		let now = 0;
+		const sleeps: number[] = [];
+		const clock = {
+			now: () => now,
+			sleep: async (ms: number) => {
+				sleeps.push(ms);
+				now += ms;
+			},
+		};
+		const replay = createReplay(timeline, {
+			clock,
+			onUpdate: () => {
+				now += 100; // time spent handling each update
+			},
+		});
+		await replay.done;
+		expect(sleeps).toEqual([400, 400, 1900]);
+		expect(replay.state.LapCount).toEqual({ CurrentLap: 3, TotalLaps: 50 });
+	});
+
+	it("stops at once during a clock's sleep", async () => {
+		const replay = createReplay(timeline, {
+			clock: { now: () => 0, sleep: () => new Promise(() => {}) },
+		});
+		await vi.advanceTimersByTimeAsync(0);
+		replay.stop();
+		await replay.done;
+		expect(replay.state.LapCount).toEqual({ CurrentLap: 1, TotalLaps: 50 });
+	});
+
+	it('starts at the first entry with fromMs "first"', async () => {
+		const sleeps: number[] = [];
+		let now = 0;
+		const snapshots: unknown[] = [];
+		const replay = createReplay(
+			[
+				{ topic: "LapCount", offsetMs: 5_925_000, data: { CurrentLap: 1 } },
+				{ topic: "LapCount", offsetMs: 5_926_000, data: { CurrentLap: 2 } },
+			],
+			{
+				fromMs: "first",
+				speed: 2,
+				onSnapshot: (state) => snapshots.push(state),
+				clock: {
+					now: () => now,
+					sleep: async (ms) => {
+						sleeps.push(ms);
+						now += ms;
+					},
+				},
+			},
+		);
+		await replay.done;
+		expect(snapshots).toEqual([{}]);
+		expect(sleeps).toEqual([500]);
+		expect(replay.state.LapCount).toEqual({ CurrentLap: 2 });
+	});
+
 	it("reports each drift once", async () => {
 		const drift: Drift[] = [];
 		const replay = createReplay(

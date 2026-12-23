@@ -92,6 +92,20 @@ describe("createRecorder", () => {
 		]);
 	});
 
+	it("reports each session folder it opens", () => {
+		const opened: string[] = [];
+		const recorder = createRecorder({
+			dir,
+			onRecording: (folder) => opened.push(folder),
+			onError: () => {},
+		});
+		recorder.snapshot({ SessionInfo: { Path: QUALI } });
+		recorder.snapshot({ SessionInfo: { Path: QUALI } }); // same session: no new folder
+		recorder.update("SessionInfo", { Path: RACE });
+		recorder.update("SessionInfo", { Path: "../../etc/" }); // refused: onError only
+		expect(opened).toEqual([sessionDir(QUALI), sessionDir(RACE)]);
+	});
+
 	it("refuses unsafe session paths and writes nothing", () => {
 		const errors: string[] = [];
 		for (const Path of ["../../etc/", "2026/a/b/c/", "2026/../b/", "x/a/b/"]) {

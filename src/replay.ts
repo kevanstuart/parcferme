@@ -10,11 +10,22 @@ import type { TimelineEntry } from "./timeline.ts";
  * don't add up.
  */
 
+/** Where a replay gets the time from. Tests can pass a fake so they never wait. */
+export type ReplayClock = {
+	now(): number;
+	sleep(ms: number): Promise<void>;
+};
+
 export type ReplayOptions = {
 	/** 1 is real time, 10 is ten times faster. Defaults to 1. */
 	speed?: number;
-	/** Where to start, as an offset from the start of the recording. Defaults to 0. */
-	fromMs?: number;
+	/**
+	 * Where to start, as an offset from the start of the recording. Defaults to 0. `"first"`
+	 * starts at the first entry, so a file that begins at 01:38:45 doesn't sit idle until then.
+	 */
+	fromMs?: number | "first";
+	/** Defaults to the real clock (`Date.now()` and a timer). */
+	clock?: ReplayClock;
 	/** Once, when everything before `fromMs` has been applied. */
 	onSnapshot?: (state: TimingState) => void;
 	/** After each update has been merged, with the update as merged and its offset. */
@@ -42,17 +53,25 @@ export function createReplay(
 	options: ReplayOptions = {},
 ): Replay {
 	const speed = options.speed ?? 1;
-	const fromMs = options.fromMs ?? 0;
+	const { clock } = options;
+	const now = () => (clock ? clock.now() : Date.now());
+	/** Set by the first entry when `fromMs` is `"first"`. */
+	let fromMs = options.fromMs === "first" ? undefined : (options.fromMs ?? 0);
 	const report = reportOnce(options.onDrift);
 	let state: TimingState = {};
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let wake: (() => void) | undefined;
 
+	/** Ends early when `stop()` is called, whichever clock is used. */
 	function wait(ms: number): Promise<void> {
-		return new Promise((resolve) => {
+		return new Promise((resolve, reject) => {
 			wake = resolve;
-			timer = setTimeout(resolve, ms);
+			if (clock) {
+				clock.sleep(ms).then(() => resolve(), reject);
+			} else {
+				timer = setTimeout(resolve, ms);
+			}
 		});
 	}
 
@@ -74,15 +93,16 @@ export function createReplay(
 			if (stopped) {
 				return;
 			}
+			fromMs ??= entry.offsetMs;
 			if (entry.offsetMs < fromMs) {
 				apply(entry);
 				continue;
 			}
 			if (startedAt === undefined) {
-				startedAt = Date.now();
+				startedAt = now();
 				snapshot();
 			}
-			const delay = startedAt + (entry.offsetMs - fromMs) / speed - Date.now();
+			const delay = startedAt + (entry.offsetMs - fromMs) / speed - now();
 			if (delay > 0) {
 				await wait(delay);
 				if (stopped) {

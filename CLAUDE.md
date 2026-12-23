@@ -58,7 +58,7 @@ behaviour. The original project brief is in `docs/brief.md`.
 - `pnpm test`, `pnpm typecheck`, `pnpm lint` (`pnpm biome check --write` to fix), `pnpm build`.
 - `pnpm drift <folder>` checks local `.jsonStream` recordings against the topic shapes and prints
   type changes, new fields and fields never seen. Paths and types only, never values; it writes
-  nothing. Never commit its input. Run it before each release (2026-12-22: 8 sessions, 0 type
+  nothing. Never commit its input. Run it before each release (2026-12-23: 8 sessions, 0 type
   changes, 0 new fields).
 - `pnpm connection-test` makes three short connections to the live feed (negotiate + WebSocket,
   WebSocket only, WebSocket with a web page's `Origin`) and prints which work. Topic names and
@@ -111,10 +111,11 @@ behaviour. The original project brief is in `docs/brief.md`.
    local-only drift script (`pnpm drift <folder>`, prints to the terminal, writes nothing).
 2. 0.2.0 live client (done 2026-12-22): a direct WebSocket works in Node and browsers, negotiate
    not needed.
-3. 0.3.0 recorder and replay (done 2026-12-22). The recorder saves the raw feed (not the checked state), so
-   `pnpm drift` on recordings can still find type changes.
-4. 0.4.0 archive client. The token lives only inside `createArchiveClient`'s closure, never on an
-   object, so it can't be logged or serialised.
+3. 0.3.0 recorder and replay (done 2026-12-22). The recorder saves the raw feed (not the
+   checked state), so `pnpm drift` on recordings can still find type changes.
+4. 0.4.0 archive client (done 2026-12-23, checked against the real archive). The token lives
+   only inside `createArchiveClient`'s closure, never on an object, so it can't be logged or
+   serialised.
 5. 1.0 after a few race weekends with Pitboard running on it.
 
 ## The F1 feed: facts and gotchas

@@ -52,6 +52,13 @@ describe("the token", () => {
 		}
 	});
 
+	it("refuses the login token, which holds the subscription token as a claim", () => {
+		const login = jwt({ exp: NOW / 1000 + 3600, subscriptionToken: TOKEN });
+		expect(() => createArchiveClient({ token: login })).toThrow(
+			"pass its subscriptionToken claim instead",
+		);
+	});
+
 	it("refuses an expired token and one that expires within 5 minutes", () => {
 		for (const exp of [NOW / 1000 - 1, NOW / 1000 + 299]) {
 			expect(() => createArchiveClient({ token: jwt({ exp }) })).toThrow(

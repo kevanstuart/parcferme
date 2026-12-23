@@ -227,6 +227,26 @@ TV subscription token (a JWT), and the client:
 
 Keep the token out of your code and your repository, e.g. in an environment variable.
 
+To get your token (you need an F1 TV subscription that includes live timing):
+
+1. Sign in at f1tv.formula1.com. In your browser's developer tools, open **Application**
+   (Chrome) or **Storage** (Firefox, Safari), then **Cookies**, and copy the value of
+   `auth-session`.
+2. That cookie holds your F1 TV login token, and the token you need is one of its claims. In the
+   developer tools console, run:
+
+   ```js
+   const value = decodeURIComponent("<paste the auth-session value>");
+   const jwt = value.match(/eyJ[\w-]+\.[\w-]+\.[\w-]+/)[0];
+   JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).subscriptionToken;
+   ```
+
+3. Use the printed value (it starts with `eyJ`) as the token. Tokens last a few days; repeat
+   these steps when the client says yours has expired. Passing the login token itself is
+   refused with a message saying so.
+
+Never share the cookie or the token: either one gives access to your F1 TV account.
+
 ## The season calendar
 
 The feed doesn't offer a calendar without a login. For the season's race weekends and session

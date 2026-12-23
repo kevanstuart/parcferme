@@ -9,7 +9,7 @@ things in JavaScript and TypeScript: dashboards, bots, overlays and small displa
 > change without notice.
 
 **Status:** the core (typed topics, the merge, shape checks, the archive's `.jsonStream`
-format and helpers), the live client, and recording and replay. An archive client follows. No runtime dependencies. Runs in Node 22.4+ and modern browsers.
+format and helpers), the live client, recording and replay, and the archive client. No runtime dependencies. Runs in Node 22.4+ and modern browsers.
 
 ```sh
 npm install parcferme
@@ -104,6 +104,37 @@ await replay.done;
 - **Your recordings stay yours:** F1's terms don't allow sharing feed data, so don't publish
   them.
 
+## The archive
+
+F1 keeps past sessions in a static archive. Since October 2026 it needs an F1 TV token,
+which you pass in (see [Credentials](#credentials)). `downloadSession` saves a session's topics
+in the same format as recordings, so `readRecording` and `createReplay` play them back:
+
+```ts
+import { createArchiveClient } from "parcferme";
+import { downloadSession, readRecording } from "parcferme/node";
+
+const archive = createArchiveClient({ token: process.env.F1TV_TOKEN });
+console.log(archive.auth); // "auth: on, expires 2027-01-05T10:00:00.000Z"
+
+const sessions = await archive.sessions(2026); // [{ meeting, name, path, startDate }]
+const { downloaded, cached, missing } = await downloadSession(
+	archive,
+	sessions[0].path,
+	{
+		dir: "archive",
+	},
+);
+```
+
+- **`archive.topic(path, topic)`** returns one topic's `.jsonStream` text, or `undefined` if the
+  session doesn't have it (practice has no `LapCount`, for example). It works anywhere `fetch`
+  can reach the archive; it's made for Node, and the archive may not allow requests from web
+  pages.
+- **Polite:** one request at a time, at least 250ms apart, no retries. `downloadSession` never
+  downloads a file it already has.
+- **Errors:** `ArchiveAuthError` means the token is unusable or the archive refused it (401).
+
 ## Working with the state
 
 The feed sends each topic's full state once, then updates with only the fields that changed.
@@ -184,9 +215,17 @@ remainingMs(state.ExtrapolatedClock, Date.now()); // e.g. 1754000
 
 ## Credentials
 
-The planned archive client will take an F1 TV token you pass in. The package never asks for,
-stores or logs credentials, never runs a login flow, sends the token only to F1's archive and
-refuses expired tokens.
+Only the archive needs a token; the live feed doesn't. The package never asks for your F1
+email or password, never runs a login flow and never stores the token. You pass in your own F1
+TV subscription token (a JWT), and the client:
+
+- checks its expiry locally and refuses it if it has expired or expires within 5 minutes,
+  before every request;
+- sends it only as an `Authorization` header to `https://livetiming.formula1.com/static/`, and
+  refuses redirects, so it can't be passed on to another host;
+- keeps it out of every message, property and log (`archive.auth` shows only the expiry).
+
+Keep the token out of your code and your repository, e.g. in an environment variable.
 
 ## The season calendar
 

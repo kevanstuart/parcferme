@@ -17,6 +17,7 @@ import {
 } from "./json-stream.ts";
 import { type FeedState, mergeTopic } from "./merge.ts";
 import { parseUtc } from "./parse.ts";
+import { sessionSegments } from "./session-path.ts";
 import { mergeTimelines, type TimelineEntry } from "./timeline.ts";
 
 /**
@@ -32,8 +33,6 @@ import { mergeTimelines, type TimelineEntry } from "./timeline.ts";
  */
 
 const ORIGIN_FILE = ".origin";
-// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this rejects.
-const UNSAFE_SEGMENT = /[\\/%?#:\u0000-\u001f\u007f]/;
 
 export type RecorderOptions = {
 	/** The root folder for recordings. */
@@ -83,16 +82,9 @@ export function createRecorder({ dir, onError }: RecorderOptions): Recorder {
 	}
 
 	function open(sessionPath: string): Recording | undefined {
-		const segments = sessionPath.replace(/\/$/, "").split("/");
-		const [year, meeting, session] = segments;
-		const safe =
-			segments.length === 3 &&
-			/^\d{4}$/.test(year ?? "") &&
-			segments.every(
-				(s) => s !== "" && s !== "." && s !== ".." && !UNSAFE_SEGMENT.test(s),
-			);
-		const folder = safe
-			? resolve(root, `${year}`, `${meeting}`, `${session}_live`)
+		const segments = sessionSegments(sessionPath);
+		const folder = segments
+			? resolve(root, segments[0], segments[1], `${segments[2]}_live`)
 			: undefined;
 		if (folder === undefined || !folder.startsWith(root + sep)) {
 			fail(

@@ -1,3 +1,10 @@
+export {
+	ArchiveAuthError,
+	type ArchiveClient,
+	type ArchiveOptions,
+	type ArchiveSession,
+	createArchiveClient,
+} from "./archive.ts";
 export { remainingMs } from "./clock.ts";
 export { FeedClock } from "./feed-clock.ts";
 export { isJsonObject, type Json, type JsonObject } from "./json.ts";

@@ -36,7 +36,7 @@
 	},
 	"overrides": [
 		{
-			"includes": ["src/**", "!src/recorder.ts"],
+			"includes": ["src/**", "!src/recorder.ts", "!src/download.ts"],
 			"linter": {
 				"rules": {
 					"correctness": {

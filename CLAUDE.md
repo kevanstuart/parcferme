@@ -113,7 +113,8 @@ behaviour. The original project brief is in `docs/brief.md`.
    not needed.
 3. 0.3.0 recorder and replay (done 2026-12-22). The recorder saves the raw feed (not the checked state), so
    `pnpm drift` on recordings can still find type changes.
-4. 0.4.0 archive client.
+4. 0.4.0 archive client. The token lives only inside `createArchiveClient`'s closure, never on an
+   object, so it can't be logged or serialised.
 5. 1.0 after a few race weekends with Pitboard running on it.
 
 ## The F1 feed: facts and gotchas

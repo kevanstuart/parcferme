@@ -160,6 +160,12 @@ discrepancy.
 - **Since ~15 Oct 2026 everything under `/static/{year}/` needs an F1 TV token**
   (`Authorization: Bearer <subscriptionToken>`), otherwise a bare CloudFront 401. Only the root
   `static/SessionInfo.json` stays open. Source: FastF1 issue #978.
+- **Where the token comes from (checked 2026-12-23):** the `auth-session` cookie on
+  `f1tv.formula1.com` holds the F1 TV login token, a JWT (claims include `email`), whose
+  `subscriptionToken` claim is the token the archive wants. The login token itself gets a 401;
+  `createArchiveClient` refuses it locally with a message. This replaced the older
+  `login-session` cookie (`data.subscriptionToken` in URL-encoded JSON), which FastF1 and
+  Pitboard's docs still describe.
 - With a token, a missing file returns **403, not 404**. Treat 403 and 404 as missing; only 401
   means the token was refused. Not every session has every topic (practice has no `LapCount`).
 

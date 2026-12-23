@@ -162,6 +162,13 @@ function tokenExpiry(token: string): number {
 	} catch {
 		payload = undefined;
 	}
+	// The F1 TV login token carries the subscription token as a claim. The archive refuses
+	// the login token with a bare 401, so say so before anything is sent.
+	if (isJsonObject(payload) && "subscriptionToken" in payload) {
+		throw new ArchiveAuthError(
+			"This is the F1 TV login token, not the subscription token: pass its subscriptionToken claim instead.",
+		);
+	}
 	const exp = isJsonObject(payload) ? payload.exp : undefined;
 	if (typeof exp !== "number" || !Number.isFinite(exp)) {
 		throw new ArchiveAuthError('The token has no valid "exp" claim.');

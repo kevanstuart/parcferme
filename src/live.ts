@@ -37,8 +37,11 @@ export type LiveOptions = {
 	onUpdate?: (state: TimingState, topic: string, patch: Json) => void;
 	/** A field that doesn't match its topic's shape. Each topic, path and kind is reported once. */
 	onDrift?: (drift: Drift) => void;
-	/** `reconnecting` comes with the reason the connection failed or closed, if known. */
-	onStatus?: (status: LiveStatus, error?: Error) => void;
+	/**
+	 * `reconnecting` comes with the reason the connection failed or closed, if known, and
+	 * `retryMs`, the wait before the next attempt.
+	 */
+	onStatus?: (status: LiveStatus, error?: Error, retryMs?: number) => void;
 	/** Opens a connection. Defaults to `connectSignalR`; tests pass a fake. */
 	connect?: ConnectFeed;
 };
@@ -113,8 +116,9 @@ export function createLiveClient(options: LiveOptions = {}): LiveClient {
 		attempt += 1;
 		connection?.close();
 		connection = undefined;
-		notify(() => options.onStatus?.("reconnecting", error));
-		retryTimer = setTimeout(() => void open(), retryMs);
+		const waitMs = retryMs;
+		notify(() => options.onStatus?.("reconnecting", error, waitMs));
+		retryTimer = setTimeout(() => void open(), waitMs);
 		retryMs = Math.min(retryMs * 2, MAX_RETRY_MS);
 	}
 

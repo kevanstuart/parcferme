@@ -51,7 +51,9 @@ client.stop();
 
 - **Options:** `topics` (defaults to the known topics below), `onSnapshot(state, raw)`,
   `onUpdate(state, topic, patch)`, `onMessage(topic, data)`, `onDrift(drift)` and
-  `onStatus(status, error?)`, where status is `connecting`, `live`, `reconnecting` or `stopped`.
+  `onStatus(status, error?, retryMs?)`, where status is `connecting`, `live`, `reconnecting` or
+  `stopped`; `reconnecting` comes with the reason, if known, and `retryMs`, the wait before the
+  next attempt.
   `raw` and `onMessage` give you the feed exactly as F1 sent it, before any checks.
 - **Fresh state:** after every (re)connect the feed sends each topic's full state, which
   replaces the whole state (`onSnapshot`), so nothing stale survives into a new session.
@@ -70,7 +72,10 @@ format, one folder per session (`recordings/<year>/<meeting>/<session>_live/`):
 import { createLiveClient } from "parcferme";
 import { createRecorder } from "parcferme/node";
 
-const recorder = createRecorder({ dir: "recordings" });
+const recorder = createRecorder({
+	dir: "recordings",
+	onRecording: (dir) => console.log(`recording to ${dir}`), // optional
+});
 createLiveClient({
 	onSnapshot: (_state, raw) => recorder.snapshot(raw),
 	onMessage: recorder.update,
@@ -96,6 +101,14 @@ const replay = createReplay(
 await replay.done;
 ```
 
+- **Options:** `speed` (default 1), `fromMs` (default 0; `"first"` starts at the first entry,
+  so a file that begins at 01:38:45 doesn't sit idle until then), `onSnapshot(state)`,
+  `onUpdate(state, topic, patch, offsetMs)`, `onDrift(drift)`, and `clock`.
+- **`clock`:** `{ now(): number; sleep(ms): Promise<void> }`, for tests that shouldn't wait.
+  Each wait is timed from the start of playback, so time spent handling updates doesn't add up,
+  and `stop()` ends a wait at once whatever the clock.
+- **Recorder options:** `dir`, `onError(error)` (defaults to `console.error`), and
+  `onRecording(dir)`, called each time a session folder opens.
 - **In the browser:** build the timeline yourself, e.g. `parseJsonStream(text)` for each topic
   file, then `mergeTimelines` to put the topics in time order.
 - **The feed's "now":** `FeedClock` turns offsets into UTC from `Heartbeat`, so a replay's clock

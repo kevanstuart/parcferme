@@ -223,6 +223,25 @@ describe("createLiveClient", () => {
 		expect(fake.attempts).toBe(5);
 	});
 
+	it("passes the wait before the next attempt with reconnecting only", async () => {
+		const seen: unknown[][] = [];
+		const { fake } = start({ onStatus: (...args) => seen.push(args) }, 2);
+		await vi.advanceTimersByTimeAsync(1000 + 2000);
+		fake.last.reply({});
+		await flush();
+		fake.last.handlers.onClose();
+		const failed = new Error("connect failed");
+		expect(seen).toEqual([
+			["connecting"],
+			["reconnecting", failed, 1000],
+			["connecting"],
+			["reconnecting", failed, 2000],
+			["connecting"],
+			["live"],
+			["reconnecting", undefined, 1000],
+		]);
+	});
+
 	it("caps the backoff at 60s", async () => {
 		const { fake } = start({}, 10);
 		await flush();

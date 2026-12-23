@@ -16,6 +16,7 @@ import {
 	parseJsonStreamLine,
 } from "./json-stream.ts";
 import { type FeedState, mergeTopic } from "./merge.ts";
+import { notify } from "./notify.ts";
 import { parseUtc } from "./parse.ts";
 import { sessionSegments } from "./session-path.ts";
 import { mergeTimelines, type TimelineEntry } from "./timeline.ts";
@@ -39,6 +40,8 @@ export type RecorderOptions = {
 	dir: string;
 	/** A folder or file that couldn't be written. Defaults to `console.error`. */
 	onError?: (error: Error) => void;
+	/** Each time a session folder opens, with its absolute path. Not called for a refused path. */
+	onRecording?: (dir: string) => void;
 };
 
 /** Plugs into the live client: `onSnapshot: (_, raw) => recorder.snapshot(raw)`, `onMessage: recorder.update`. */
@@ -54,7 +57,11 @@ type Recording = {
 	broken: Set<string>;
 };
 
-export function createRecorder({ dir, onError }: RecorderOptions): Recorder {
+export function createRecorder({
+	dir,
+	onError,
+	onRecording,
+}: RecorderOptions): Recorder {
 	const root = resolve(dir);
 	const fail = (error: Error) =>
 		onError
@@ -96,12 +103,9 @@ export function createRecorder({ dir, onError }: RecorderOptions): Recorder {
 		}
 		try {
 			mkdirSync(folder, { recursive: true });
-			return {
-				dir: folder,
-				originMs: origin(folder),
-				lastOffsetMs: 0,
-				broken: new Set(),
-			};
+			const originMs = origin(folder);
+			notify(() => onRecording?.(folder));
+			return { dir: folder, originMs, lastOffsetMs: 0, broken: new Set() };
 		} catch (error) {
 			fail(error instanceof Error ? error : new Error(String(error)));
 			return undefined;

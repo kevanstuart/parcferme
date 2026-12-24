@@ -66,6 +66,38 @@ describe("checkPatch", () => {
 		expect(checkPatch(timing, update)).toEqual({ value: update, issues: [] });
 	});
 
+	it("skips unsafe keys, so __proto__ can't become the patch's prototype", () => {
+		// JSON.parse keeps "__proto__" as a plain key, as the feed would send it.
+		const update = JSON.parse(
+			'{"Lines":{"__proto__":{"Position":"1"},"constructor":{},"44":{"Position":"2"}}}',
+		);
+		const { value, issues } = checkPatch(timing, update);
+		const lines = (value as { Lines: Record<string, unknown> }).Lines;
+		expect(Object.keys(lines)).toEqual(["44"]);
+		expect(Object.getPrototypeOf(lines)).toBe(Object.prototype);
+		expect(lines.Position).toBeUndefined();
+		expect(issues).toEqual([]);
+	});
+
+	it("drops _deleted on a list and reports it, since its meaning there is unknown", () => {
+		const { value, issues } = checkPatch(timing, {
+			Lines: {
+				"7": { Sectors: { "0": { Value: "" }, _deleted: ["1"], _kf: true } },
+			},
+		});
+		expect(value).toEqual({
+			Lines: { "7": { Sectors: { "0": { Value: "" }, _kf: true } } },
+		});
+		expect(issues).toEqual([
+			{
+				path: "Lines.*.Sectors[]",
+				kind: "type",
+				expected: "list index",
+				got: "_deleted",
+			},
+		]);
+	});
+
 	it("reports null as the wrong type", () => {
 		expect(checkPatch(obj({ a: str }), { a: null })).toEqual({
 			value: {},

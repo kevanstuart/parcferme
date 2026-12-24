@@ -1,4 +1,9 @@
-import { isJsonObject, type Json, type JsonObject } from "./json.ts";
+import {
+	isJsonObject,
+	type Json,
+	type JsonObject,
+	UNSAFE_KEYS,
+} from "./json.ts";
 import { childShape, type Shape } from "./shape.ts";
 
 /**
@@ -25,7 +30,6 @@ export type FeedState = Readonly<Record<string, Json>>;
 
 const KEYFRAME = "_kf";
 const DELETED = "_deleted";
-const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const INDEX_KEY = /^(0|[1-9]\d*)$/;
 /** Feed arrays stay in the hundreds. Anything higher is bad data. */
 const MAX_ARRAY_INDEX = 10_000;

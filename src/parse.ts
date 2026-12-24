@@ -83,7 +83,7 @@ export function parseUtc(text: string | undefined): number | undefined {
 	return Number.isNaN(ms) ? undefined : ms;
 }
 
-/** A team colour as CSS: `"3671C6"` → `"#3671C6"` (`DriverList[n].TeamColour`). */
+/** A team colour as CSS: `"1E90AA"` → `"#1E90AA"` (`DriverList[n].TeamColour`). */
 export function teamColour(text: string | undefined): string | undefined {
 	const match = text === undefined ? null : HEX_COLOUR.exec(text);
 	return match === null ? undefined : `#${match[1]}`;

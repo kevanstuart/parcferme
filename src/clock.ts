@@ -6,8 +6,9 @@ import type { TopicState } from "./topics.ts";
  *
  * `ExtrapolatedClock` only updates when the clock starts or stops. While `Extrapolating` is
  * true, `Remaining` is counted down from `Utc`, which is when `Remaining` was set (not "now").
- * For "now", use `Date.now()` on the live feed. Returns `undefined` without a valid clock, and
- * never goes below zero.
+ * For "now", use `Date.now()` on the live feed and `FeedClock.nowAt(offsetMs)` in a replay (the
+ * feed's own "now", from `Heartbeat`). Returns `undefined` without a valid clock, and never goes
+ * below zero.
  */
 export function remainingMs(
 	clock: TopicState<"ExtrapolatedClock"> | undefined,

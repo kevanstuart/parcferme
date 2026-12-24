@@ -1,4 +1,9 @@
-import { isJsonObject, type Json, type JsonObject } from "./json.ts";
+import {
+	isJsonObject,
+	type Json,
+	type JsonObject,
+	UNSAFE_KEYS,
+} from "./json.ts";
 
 /**
  * Tiny shape descriptions for feed topics. One description gives both the TypeScript types
@@ -136,6 +141,10 @@ function clean(
 			}
 			const result: JsonObject = {};
 			for (const [key, child] of Object.entries(value)) {
+				// Skipped like the merge skips them (assigning `__proto__` would set the prototype).
+				if (UNSAFE_KEYS.has(key)) {
+					continue;
+				}
 				const childPath = join(path, shape.kind === "record" ? "*" : key);
 				const childShape =
 					shape.kind === "record"
@@ -172,14 +181,16 @@ function clean(
 			}
 			const result: JsonObject = {};
 			for (const [key, child] of Object.entries(value)) {
-				if (MARKERS.has(key)) {
+				// `_deleted` has only been seen on objects, and what it would mean for a list
+				// (null the index, or shift the rest?) is unknown: report it instead of guessing.
+				if (key === "_kf") {
 					result[key] = child;
 				} else if (!INDEX_KEY.test(key)) {
 					issues.push({
 						path: itemPath,
 						kind: "type",
 						expected: "list index",
-						got: "key",
+						got: MARKERS.has(key) ? key : "key",
 					});
 				} else {
 					setIfDefined(result, key, clean(shape.item, child, itemPath, issues));

@@ -217,7 +217,7 @@ Each returns `undefined` for anything it can't parse, including `""`.
 | `parsePosition` | `"3"` → `3`                                                                                                                |
 | `parseDuration` | `"00:15:00"` → `900000` (ms)                                                                                               |
 | `parseUtc`      | `"2026-01-01T12:00:00.1234567Z"` → epoch ms                                                                                |
-| `teamColour`    | `"3671C6"` → `"#3671C6"`                                                                                                   |
+| `teamColour`    | `"1E90AA"` → `"#1E90AA"`                                                                                                   |
 | `remainingMs`   | session time left from `ExtrapolatedClock`, counted down while the clock runs                                              |
 
 ```ts

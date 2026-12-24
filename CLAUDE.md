@@ -80,7 +80,8 @@ behaviour. The original project brief is in `docs/brief.md`.
 - **Layers:** core (no network, Node and browsers) → live client → recorder and replay → archive
   client → helpers. Each usable alone.
 - **Entry points:** `parcferme` works everywhere; `parcferme/node` holds only file-system code
-  (writing recordings, reading a recording folder).
+  (writing recordings, reading a recording folder, saving archive sessions with
+  `downloadSession`).
 - **Targets:** Node ≥22.4 (stable global `WebSocket`) and modern browsers (ES2022). Built with plain
   `tsc`, no bundler.
 - **Shapes:** each topic is described with a tiny hand-written shape description (`str`, `num`,
@@ -180,6 +181,9 @@ discrepancy.
   merge** (otherwise a car missing from the keyframe keeps its old line). Drop the marker.
 - `_deleted` is an array of keys to remove at the same level, e.g.
   `{"PersonalBestLapTime":{"Value":"","_deleted":["Position"]}}` (seen in `TimingStats`).
+  Only ever seen on objects. On a list its meaning (null the index, or shift the rest?) is
+  unknown, so the shape check drops it and reports drift (`expected: "list index"`, `got:
+  "_deleted"`) instead of guessing. Decide the merge from a real sighting.
 - `.z` topics are base64-encoded raw deflate (out of scope for v1).
 - Drivers are keyed by racing number as a **string** (`"1"`, `"44"`). `Position` is a string too.
 - The feed can report duplicate positions or stale `InPit` flags; consumers should sort

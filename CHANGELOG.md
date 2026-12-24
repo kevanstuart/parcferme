@@ -3,6 +3,15 @@
 Notable changes in each release. Versions follow [semver](https://semver.org): adding a topic
 or an optional field is never a breaking change.
 
+## 0.5.1 (2026-12-24)
+
+Fixes from a full code review. No API changes.
+
+- `checkPatch` (and so `applyUpdate`, `onUpdate` and replay) skips `__proto__`, `constructor`
+  and `prototype` keys, as the merge already did, so a feed key can't set the patch's prototype.
+- `_deleted` on a list is dropped and reported as drift (`expected: "list index"`,
+  `got: "_deleted"`) instead of being ignored silently. It has only ever been seen on objects.
+
 ## 0.5.0 (2026-12-23)
 
 Options found while moving Pitboard onto parcferme. All additive: existing code works unchanged.

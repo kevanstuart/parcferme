@@ -58,7 +58,7 @@ behaviour. The original project brief is in `docs/brief.md`.
 - `pnpm test`, `pnpm typecheck`, `pnpm lint` (`pnpm biome check --write` to fix), `pnpm build`.
 - `pnpm drift <folder>` checks local `.jsonStream` recordings against the topic shapes and prints
   type changes, new fields and fields never seen. Paths and types only, never values; it writes
-  nothing. Never commit its input. Run it before each release (2026-12-23: 8 sessions, 0 type
+  nothing. Never commit its input. Run it before each release (2026-12-24: 8 sessions, 0 type
   changes, 0 new fields).
 - `pnpm connection-test` makes three short connections to the live feed (negotiate + WebSocket,
   WebSocket only, WebSocket with a web page's `Origin`) and prints which work. Topic names and
